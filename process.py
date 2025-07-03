@@ -72,8 +72,8 @@ import matplotlib.pyplot as plt
 #         # y.append(label_map[label_name])
     
 PERSON = "xmd"  # 参与者编号
-WINDOW_SIZE = 40      # 滑窗长度（时间点）
-STEP_SIZE = 10        # 滑窗步长
+WINDOW_SIZE = 42      # 滑窗长度（时间点）
+STEP_SIZE = 7        # 滑窗步长
 # DATA_ROOT = "C:\\Users\\肖长屹Charlie\\Desktop\\EEG\\xcy-1"   # 原始数据所在路径（16个动作文件夹）
 DATA_ROOT_PRE = f"D:\\desktop\\Mini-Semester\\EEGECG\\EEG-LSTM\\{PERSON}"   # 原始数据所在路径（16个动作文件夹）
 OUTPUT_PATH = "preprocessed_data.npz"
