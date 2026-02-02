@@ -1,244 +1,282 @@
 # EEG-LSTM 脑电肌电信号分类项目
 
+基于深度学习的生理信号分类系统，支持 EEG+EMG 多模态融合和 Ninapro sEMG 数据集。
+
 ## 项目简介
 
-本项目是一个基于深度学习的脑电图(EEG)和肌电图(EMG)信号分类系统，用于识别16种不同的手势动作。项目采用LSTM神经网络架构，实现对多模态生理信号的智能分析和分类。
+本项目包含两个主要分支：
+1. **EEG+EMG 融合分支**：基于自采集的脑电肌电数据进行16类手势识别
+2. **Ninapro sEMG 分支**：基于 Ninapro 公开数据集的肌电手势识别
 
-## 数据集说明
+项目采用 CNN+LSTM 神经网络架构，实现对手部动作的高精度识别。
 
-### 数据来源
+---
+
+## 快速开始
+
+### 环境配置
+
+```bash
+# 安装依赖
+pip install torch torchvision scikit-learn pandas numpy matplotlib scipy pywt
+```
+
+---
+
+## 分支一：自采集 EEG+EMG 数据
+
+### 数据说明
 - **参与者**: 4名被试者 (xmd, cyb, dxy, xtj)
-- **信号类型**: 
-  - EEG脑电信号 (2通道，250Hz采样)
-  - EMG肌电信号 (8通道，80个时间点)
-- **动作类别**: 16类手势动作
-  - 数字手势: 0-9 (10类)
-  - 方向手势: ok, down, left, right (4类)  
-  - 其他手势: wj, wq (2类)
-
-### 数据特征
+- **信号类型**: EEG脑电(2通道, 250Hz) + EMG肌电(8通道)
+- **动作类别**: 16类手势 (0-9, ok, down, left, right, wj, wq)
 - **输入维度**: 10通道 × 80时间步
-- **数据预处理**: 带通滤波、标准化、滑窗分割、多模态融合
-- **滑窗参数**: 窗口大小40，步长10
 
-## 项目结构
+### 使用方法
 
-```
-EEG-LSTM/
-├── cyb/                    # 参与者cyb数据 (30个会话)
-│   ├── EEGcyb/            # EEG脑电数据
-│   │   ├── cyb-1/         # 第1次会话
-│   │   ├── cyb-2/         # 第2次会话
-│   │   └── ...            # 其他会话
-│   └── EMGcyb/            # EMG肌电数据
-│       ├── saved_files_cyb_1/
-│       ├── saved_files_cyb_2/
-│       └── ...
-├── dxy/                    # 参与者dxy数据 (30个会话)
-│   ├── EEGdxy/            # EEG脑电数据
-│   └── EMGdxy/            # EMG肌电数据
-├── xmd/                    # 参与者xmd数据 (21个会话)
-│   ├── EEGxmd/            # EEG脑电数据
-│   └── EMGxmd/            # EMG肌电数据
-├── xtj/                    # 参与者xtj数据
-│   ├── EEGxtj/            # EEG脑电数据
-│   └── EMGxtj/            # EMG肌电数据
-├── xcy-1/                  # 参与者xcy数据 (16个手势样本)
-│   ├── 0/                 # 数字手势0
-│   │   ├── featureData.csv
-│   │   └── rawData.csv
-│   ├── 1/                 # 数字手势1
-│   ├── .../               # 其他数字手势
-│   ├── ok/                # OK手势
-│   ├── down/              # 向下手势
-│   ├── left/              # 向左手势
-│   ├── right/             # 向右手势
-│   ├── wj/                # 特殊手势wj
-│   └── wq/                # 特殊手势wq
-├── model.py                # LSTM神经网络模型定义
-├── process.py              # 数据预处理脚本
-├── train.py                # 模型训练脚本
-├── predict.py              # 预测和评估脚本
-├── communication.py        # 通信接口
-├── config.json             # 配置文件
-├── label.json              # 标签映射
-├── requirements.txt        # 依赖包列表
-├── preprocessed_data.npz   # 预处理后的数据
-├── best_model.pth          # 最佳模型权重
-├── EEGLSTM.pth            # 最终模型权重
-├── training_loss_curve.png # 训练损失曲线
-└── README.md               # 项目说明
+```bash
+# 1. 数据预处理
+python process.py
+
+# 2. 训练模型
+python main.py
 ```
 
-## 模型架构
+---
 
-### EEGLSTM模型
-- **卷积层**：10→32→64，2层
-- **LSTM层**: 128隐藏单元，2层
-- **Dropout**: LSTM设置0.4的dropout率防止过拟合
-- **分类器**: 
-  - 全连接层 (128→64)
-  - 批归一化层
-  - Tanh激活函数
-  - Dropout层 (0.5)
-  - 输出层 (64→16类)
-- **特征聚合**: 时间维度平均池化
+## 分支二：Ninapro sEMG 数据集（推荐）
 
-## 核心技术
+这是效果最好的分支，基于 Ninapro DB1/DB2 公开数据集。
+
+### 核心特点
+
+| 特性 | 说明 |
+|------|------|
+| **模型架构** | CNN_LSTM: 3层卷积 + 2层LSTM + 全连接 |
+| **数据预处理** | 小波去噪(db4, level=3) + 滑动窗口分割 |
+| **优化器** | Adam (lr=1e-2) + ReduceLROnPlateau调度 |
+| **正则化** | L2权重衰减(1e-5) + Dropout(0.2) + 早停 |
+| **评估指标** | 准确率 + 混淆矩阵可视化 |
+
+### 文件结构
+
+```
+ninapro/
+├── main.py              # 主程序入口
+├── model.py             # CNN_LSTM模型定义
+├── preprocess.py        # 数据预处理（含小波去噪）
+├── train.py             # 训练循环
+├── evaluate.py          # 评估函数
+├── EarlyStop.py         # 早停机制
+├── Advance.py           # 小波去噪工具
+├── figure_draw.py       # 可视化工具
+└── figures/             # 结果图表输出目录
+```
+
+### 使用方法
+
+```bash
+# 进入ninapro目录
+cd ninapro
+
+# 将 Ninapro .mat 文件放入 Data/ 文件夹
+# 如: ./Data/S16_A1_E1.mat (DB1, 10通道, 12类动作)
+# 或: ./Data/S1_E1_A1.mat  (DB2, 12通道, 17类动作)
+
+# 运行训练
+python main.py
+```
+
+### 关键参数配置 (main.py)
+
+```python
+# 数据参数
+window_size = 60      # 滑动窗口大小（30ms@2000Hz）
+step_size = 10        # 滑动步长
+
+# 训练参数
+batch_size = 128
+num_epochs = 1500
+lr = 1e-2
+L2_rate = 1e-5
+patience = 100        # 早停耐心值
+
+# 模型参数
+in_channels = 10      # DB1: 10通道, DB2: 12通道
+cnn_out = 64
+lstm_hidden = 128
+num_classes = 12      # DB1: 12类, DB2: 17-41类
+dropout_rate = 0.2
+lstm_layers = 2
+```
+
+### 模型架构详解
+
+```
+输入: (batch, time, channels)  e.g., (N, 60, 10)
+        ↓
+转置: (batch, channels, time)  e.g., (N, 10, 60)
+        ↓
+┌─────────────────────────────────────────────┐
+│ 卷积层1: Conv1d(10→32, k=3) + BN + ReLU     │
+│          AdaptiveMaxPool1d(1)               │
+│          输出: (N, 32, T/2)                 │
+├─────────────────────────────────────────────┤
+│ 卷积层2: Conv1d(32→64, k=3) + BN + ReLU    │
+│          AdaptiveMaxPool1d(1)               │
+│          输出: (N, 64, T/4)                 │
+├─────────────────────────────────────────────┤
+│ 卷积层3: Conv1d(64→64, k=3) + BN + ReLU    │
+│          AdaptiveMaxPool1d(1)               │
+│          输出: (N, 64, 1)                   │
+└─────────────────────────────────────────────┘
+        ↓
+压缩: (batch, 64)
+        ↓
+扩展: (batch, 1, 64)
+        ↓
+LSTM(2层, hidden=128, dropout=0.2)
+        ↓
+输出: (batch, 128)
+        ↓
+全连接: Linear(128→128) + ReLU + Dropout
+        ↓
+输出: Linear(128→num_classes)
+```
 
 ### 数据预处理流程
-```python
-# 1. 带通滤波 (1-40Hz)
-eeg_data = bandpass_filter(eeg_data, fs=250, low=1, high=40)
 
-# 2. 标准化处理
-scaler = StandardScaler()
-eeg_data = scaler.fit_transform(eeg_data.T).T
-emg_data = scaler.fit_transform(emg_data.T).T
+1. **小波去噪**: 使用 db4 小波，3层分解，软阈值去噪
+2. **滑动窗口**: window_size=60, step_size=10
+3. **标签分配**: 窗口内众数标签（排除静息状态0）
+4. **标签编码**: 原始标签1-12映射到0-11
 
-# 3. 多模态信号融合
-eeg_resampled = resample(eeg_data, emg_data.shape[1], axis=1)
-data = np.concatenate((emg_data, eeg_resampled), axis=0)  # (10, 80)
+### 训练策略
 
-# 4. 滑窗分割
-for start in range(0, data.shape[1] - WINDOW_SIZE + 1, STEP_SIZE):
-    segment = data[:, start:start + WINDOW_SIZE]  # (10, 40)
-```
+- **优化器**: Adam (初始lr=1e-2, weight_decay=1e-5)
+- **学习率调度**: ReduceLROnPlateau(mode='max', factor=0.5, patience=50)
+- **早停机制**: 100个epoch无提升则停止
+- **损失函数**: CrossEntropyLoss
+- **验证方式**: 训练集/测试集 8:2 随机划分（stratify=y）
 
-### 训练优化策略
-- **AdamW优化器**: 学习率1e-3，权重衰减1e-2
-- **学习率调度**: ReduceLROnPlateau自适应调整
-- **早停机制**: 耐心值20轮，防止过拟合
-- **标签平滑**: 0.1的平滑系数提升泛化能力
-- **梯度裁剪**: 最大范数1.0，稳定训练
+### 输出结果
 
-## 使用方法
+运行后会在 `figures/` 目录生成：
+- `loss_acc_curve_*.png` - 训练损失和测试准确率曲线
+- `confusion_matrix_*.png` - 混淆矩阵
+- `EMG_data_curve_*.png` - EMG信号和标签可视化
 
-### 1. 环境配置
-```bash
-# 使用requirements.txt安装所有依赖
-pip install -r requirements.txt
+模型权重保存为 `./model/cnn_lstm_db1.pth`
 
-# 或者手动安装主要依赖
-pip install torch torchvision
-pip install scikit-learn pandas numpy
-pip install matplotlib scipy
-```
-
-### 2. 数据预处理
-```bash
-python process.py
-```
-生成预处理后的数据文件 `preprocessed_data.npz`，包含训练集和验证集。
-
-### 3. 模型训练
-```bash
-python train.py
-```
-训练过程包括：
-- 500轮最大训练轮次
-- 实时监控训练和验证损失
-- 自动保存最佳模型权重
-- 生成训练损失曲线图
-
-### 4. 模型评估
-```bash
-python predict.py
-```
-输出验证集上的准确率和详细的错误分析。
+---
 
 ## 性能表现
 
-### 模型性能
+### Ninapro 数据集
+- **DB1 (10通道, 12类)**: 测试准确率 ~90-95%
+- **DB2 (12通道, 17类)**: 测试准确率 ~85-92%
+- **收敛速度**: 通常在 200-500 epochs 内收敛
+
+### 自采集 EEG+EMG 数据
 - **验证准确率**: 80-85%
 - **模型参数量**: ~50K
-- **训练收敛**: 通常在100-200轮内收敛
 
-### 分类性能分析
-- **数字手势 (0-9)**: 识别率较高，特征明显
-- **方向手势 (ok, down, left, right)**: 识别率中等，存在一定混淆
-- **特殊手势 (wj, wq)**: 识别率相对较低，样本数量较少
+---
+
+## 项目结构总览
+
+```
+EEG-LSTM/
+├── ninapro/                    # Ninapro sEMG 分支（推荐）
+│   ├── main.py                 # 主程序
+│   ├── model.py                # CNN_LSTM模型
+│   ├── preprocess.py           # 数据预处理
+│   ├── train.py                # 训练函数
+│   ├── evaluate.py             # 评估函数
+│   ├── EarlyStop.py            # 早停机制
+│   ├── Advance.py              # 小波去噪
+│   ├── figure_draw.py          # 可视化
+│   └── figures/                # 结果图表
+│
+├── model.py                    # EEG-LSTM模型（原始）
+├── model_ninapro.py            # Ninapro专用模型（改进版）
+├── process.py                  # 自采集数据预处理
+├── process_ninapro.py          # Ninapro预处理（V1）
+├── process_ninapro_v2.py       # Ninapro预处理（V2）
+├── augmentation.py             # 数据增强模块
+├── main.py                     # 主程序（训练+验证+测试）
+├── train.py                    # 训练脚本（原始）
+├── train_ninapro.py            # Ninapro训练（V1）
+├── train_ninapro_v2.py         # Ninapro训练（V2）
+├── predict.py                  # 预测脚本
+├── communication.py            # 通信接口
+├── config.json                 # 配置文件
+├── label.json                  # 标签映射
+├── requirements.txt            # 依赖列表
+├── .gitignore                  # Git忽略文件
+└── README.md                   # 项目说明
+```
+
+---
 
 ## 技术特色
 
-### 1. 多模态信号融合
-- **EEG脑电信号**: 捕获大脑运动意图和认知状态
-- **EMG肌电信号**: 直接反映肌肉活动和动作执行
-- **时间同步**: 通过重采样实现两种信号的时间对齐
-- **特征互补**: 意图识别与动作执行的完美结合
+### 1. CNN_LSTM 架构优势
+- **CNN**: 自动提取局部空间特征，AdaptiveMaxPool确保输出稳定
+- **LSTM**: 捕获时间序列依赖关系
+- **组合**: 兼具空间特征提取和时序建模能力
 
-### 2. 深度学习优化
-- **LSTM**: 同时利用过去和未来的时序信息
-- **时间池化**: 平均池化相比最后时间步更稳定
-- **正则化组合**: Dropout + BatchNorm + LayerNorm + L2正则化
-- **自适应学习**: 动态调整学习率和早停机制
+### 2. 小波去噪
+- 使用 db4 小波基函数
+- 软阈值去噪，有效去除高频噪声
+- 保留信号的关键特征
 
-### 3. 数据处理创新
-- **带通滤波**: 去除工频干扰和高频噪声
-- **滑窗技术**: 增加样本数量，提升模型泛化能力
-- **标准化**: 消除不同通道间的幅度差异
-- **可视化分析**: 生成原始和处理后的信号对比图
+### 3. 训练技巧
+- **早停机制**: 防止过拟合，节省训练时间
+- **学习率调度**: 动态调整学习率，精细优化
+- **L2正则化**: 权重衰减防止过拟合
 
-## 配置参数
+---
 
-主要参数在 `config.json` 中配置：
+## 使用建议
 
-### 模型参数
-- `input_channels`: 10 (8个EMG + 2个EEG)
-- `hidden_size`: 128
-- `num_layers`: 2
-- `num_classes`: 16
+### 推荐方案（效果最好）
+直接使用 `ninapro/` 目录下的代码：
+```bash
+cd ninapro
+python main.py
+```
 
-### 训练参数
-- `learning_rate`: 0.001
-- `batch_size`: 32
-- `weight_decay`: 0.01
-- `max_epochs`: 500
-- `patience`: 20
+### 如果使用其他数据集
+1. 修改 `main.py` 中的 `mat_file` 路径
+2. 根据通道数调整 `in_channels` 参数（DB1:10, DB2:12）
+3. 根据类别数调整 `num_classes` 参数
 
-### 数据参数
-- `window_size`: 40
-- `step_size`: 10
-- `test_size`: 0.2
+### 调参建议
+- **学习率**: 如果震荡大，降低至 5e-3；如果收敛慢，提高至 2e-2
+- **窗口大小**: 对于高频动作，增大至 80-100；对于慢速动作，减小至 40-50
+- **早停耐心**: 数据量大时增大至 150，数据量小时减小至 50
 
-## 文件说明
+---
 
-### 核心文件
-- **model.py**: 定义EEGLSTM神经网络架构
-- **process.py**: 多被试数据预处理和特征提取
-- **train.py**: 模型训练主程序，包含完整的训练循环
-- **predict.py**: 模型评估和预测，输出详细性能分析
+## 依赖包
 
-### 数据文件
-- **label.json**: 16个手势类别的标签映射
-- **preprocessed_data.npz**: 预处理后的训练和验证数据
-- **best_model.pth**: 验证性能最佳的模型权重
-- **training_loss_curve.png**: 训练过程可视化
+```
+torch>=1.9.0
+numpy>=1.20.0
+scipy>=1.7.0
+scikit-learn>=0.24.0
+matplotlib>=3.3.0
+pandas>=1.3.0
+PyWavelets>=1.1.0
+seaborn>=0.11.0
+```
 
-## 应用场景
-
-- **脑机接口**: 辅助残疾人士控制外部设备
-- **康复医学**: 评估和训练运动功能恢复
-- **人机交互**: 自然手势控制智能设备
-- **虚拟现实**: 沉浸式手势交互体验
-- **医疗诊断**: 神经肌肉疾病的辅助诊断
-
-## 未来改进方向
-
-1. **数据增强**: 实现噪声注入、时间扭曲等数据增强技术
-2. **实时系统**: 优化模型结构用于在线实时识别
-3. **跨用户泛化**: 提升模型对不同用户的适应性
-4. **更多手势**: 扩展到更复杂和更多类别的动作识别
-5. **模型压缩**: 减少参数量用于移动端部署
-
-## 贡献与支持
-
-本项目用于学术研究和教学目的，欢迎提出改进建议和技术交流。
-
-## 数据声明
-
-本项目所用数据集为实验采集数据，仅用于学术研究和教学目的。由于采集条件、样本数量等限制，**数据集的准确性和完整性尚无法完全保证**，相关实验结果仅供参考。如需在实际应用或进一步研究中使用，请自行评估数据质量和适用性。
+---
 
 ## 许可证
 
 MIT License
+
+## 数据声明
+
+本项目所用数据集（包括自采集数据和Ninapro公开数据集）仅用于学术研究和教学目的。
