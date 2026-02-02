@@ -84,11 +84,15 @@ best_ninapro_model.pth
 best_ninapro_model_final.pth
 
 # Ninapro subproject specific
-ninapro/model/
+ninapro/model/*.pth
 !ninapro/model/.gitkeep
 ninapro/figures/*.png
 ninapro/figures/*.svg
 !ninapro/figures/.gitkeep
+ninapro/Data/self_data
+ninapro/Data/*.m
+ninapro/Data/*.mat
+!ninapro/Data/.gitkeep
 
 # Raw data directories (user specific paths)
 cyb/
@@ -96,5 +100,3 @@ dxy/
 xmd/
 xtj/
 xcy-1/
-Data/
-data/
